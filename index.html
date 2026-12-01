@@ -332,7 +332,7 @@ body{font-family:Arial,sans-serif;background:#F0F4F8;min-height:100vh}
       <div class="ebox" id="f-em"></div>
       <button class="cbtn" id="f-cb" onclick="copyEmail()">Copy Email</button>
       <button class="sbtn" id="f-sb" onclick="sendEmail()">✉ Send to Rob and Mike</button>
-      <p class="note" style="margin-top:6px">Goes to rob@boostoxygen.com, albertom@boostoxygen.com and mgrice@boostoxygen.com, cc naveen@boostoxygen.com, todd@boostoxygen.com and matt@boostoxygen.com. Send by 5:00 PM.</p>
+      <p class="note" style="margin-top:6px" id="f-rcp"></p>
     </div>
   </div>
 </div>
@@ -662,7 +662,9 @@ function genEmail(){
   if(gv("f-es")) body+="\nESCALATIONS\n"+gv("f-es")+"\n";
   if(gv("f-tp")) body+="\nTOMORROW PRIORITIES\n"+gv("f-tp")+"\n";
   if(gv("f-nt")) body+="\nNOTES\n"+gv("f-nt")+"\n";
-  body+="\nBest,\nFred Davila\nFulfillment Manager, Boost Oxygen LLC\nfred@boostoxygen.com";
+  // No sign-off block here. Fred sends this from his own mailbox and
+  // Outlook appends his signature, so a hardcoded one put his name in
+  // the email twice.
 
   // --- what makes this report, and who to call when it breaks ------------
   var RULE=new Array(63).join("-");
@@ -690,7 +692,25 @@ function genEmail(){
   LAST_EMAIL={subject:"Daily Fulfillment Report — "+today,body:body};
 
   var em="To: "+EMAIL_TO+"\nCc: "+EMAIL_CC+"\nSubject: "+LAST_EMAIL.subject+"\n\n"+body;
-  var box=document.getElementById("f-em"); box.textContent=em; box.style.display="block";
+  // THE FOOTER MUST NOT LOOK LIKE THE DAY'S NUMBERS
+  // Preview and footer rendered in one uniform grey, so the standing
+  // ABOUT block read as part of today's figures. Split at the rule:
+  // report at full contrast, footer dimmed. textContent still returns
+  // the whole string, so Copy Email and the mailto body are unchanged.
+  var box=document.getElementById("f-em");
+  box.textContent="";
+  var cut=em.indexOf("\n"+RULE);
+  if(cut>-1){
+    var top=document.createElement("span");
+    top.textContent=em.slice(0,cut);
+    var foot=document.createElement("span");
+    foot.style.color="#9AA0A6";
+    foot.textContent=em.slice(cut);
+    box.appendChild(top); box.appendChild(foot);
+  } else {
+    box.textContent=em;
+  }
+  box.style.display="block";
   document.getElementById("f-cb").style.display="inline-block";
   document.getElementById("f-sb").style.display="inline-block";
 }
@@ -700,6 +720,16 @@ function genEmail(){
 var EMAIL_TO="rob@boostoxygen.com, albertom@boostoxygen.com, mgrice@boostoxygen.com";
 var EMAIL_CC="naveen@boostoxygen.com, todd@boostoxygen.com, robv@boostoxygen.com, matt@boostoxygen.com";
 var LAST_EMAIL=null;
+
+// The caption under the button is written from the same two constants the
+// email uses. It had been typed by hand and had already fallen behind -
+// EMAIL_CC gained a recipient the caption never mentioned - so the person
+// pressing Send was reading a list that no longer matched who received it.
+(function(){
+  var p=document.getElementById("f-rcp");
+  if(!p) return;
+  p.textContent="Goes to "+EMAIL_TO+", cc "+EMAIL_CC+". Send by 5:00 PM.";
+})();
 
 function copyEmail(){
   navigator.clipboard.writeText(document.getElementById("f-em").textContent)
